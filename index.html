@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini X</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:     #000000;
+      --surf:   #16181c;
+      --bdr:    #2f3336;
+      --txt:    #e7e9ea;
+      --sub:    #71767b;
+      --blue:   #1d9bf0;
+      --red:    #f4212e;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+    }
+
+    /* ========== AUTH ========== */
+    #auth-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .auth-logo { font-size: 52px; margin-bottom: 32px; }
+
+    .auth-card {
+      background: var(--surf);
+      border: 1px solid var(--bdr);
+      border-radius: 20px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--bdr);
+      margin-bottom: 28px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--sub);
+      font-size: 15px;
+      padding: 12px;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .tab-btn.active {
+      color: var(--txt);
+      border-bottom-color: var(--blue);
+      font-weight: 700;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--bdr);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 15px;
+      color: var(--txt);
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .field input:focus { border-color: var(--blue); }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--txt);
+      color: var(--bg);
+      border: none;
+      border-radius: 999px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity .15s;
+    }
+
+    .btn-submit:hover   { opacity: .85; }
+    .btn-submit:disabled { opacity: .4; cursor: default; }
+
+    #auth-err {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--red);
+      text-align: center;
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* ========== APP ========== */
+    #app-view {
+      display: none;
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+      border-left: 1px solid var(--bdr);
+      border-right: 1px solid var(--bdr);
+    }
+
+    /* header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(0,0,0,0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--bdr);
+      height: 52px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo { font-size: 22px; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-tag {
+      font-size: 13px;
+      color: var(--sub);
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-logout {
+      background: none;
+      border: 1px solid var(--bdr);
+      color: var(--txt);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .btn-logout:hover { background: rgba(255,255,255,0.07); }
+
+    /* compose */
+    .compose {
+      padding: 12px 16px 0;
+      border-bottom: 1px solid var(--bdr);
+      display: flex;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .compose-body { flex: 1; min-width: 0; }
+
+    textarea {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--txt);
+      font-size: 18px;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      min-height: 80px;
+      padding: 6px 0;
+    }
+
+    textarea::placeholder { color: var(--sub); }
+
+    .compose-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 10px 0 12px;
+      border-top: 1px solid var(--bdr);
+    }
+
+    .char-rem { font-size: 14px; color: var(--sub); }
+    .char-rem.warn { color: var(--red); }
+
+    .btn-post {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .btn-post:hover    { background: #1a8cd8; }
+    .btn-post:disabled { opacity: .45; cursor: default; }
+
+    /* hint */
+    .hint {
+      font-size: 11px;
+      color: var(--sub);
+      padding: 6px 16px;
+      border-bottom: 1px solid var(--bdr);
+    }
+
+    /* tweet card */
+    .tweet {
+      padding: 16px;
+      border-bottom: 1px solid var(--bdr);
+      display: flex;
+      gap: 12px;
+      transition: background .12s;
+    }
+
+    .tweet:hover { background: rgba(255,255,255,0.03); }
+
+    .tweet-body { flex: 1; min-width: 0; }
+
+    .tweet-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tweet-user {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--txt);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 220px;
+    }
+
+    .tweet-time {
+      font-size: 13px;
+      color: var(--sub);
+      flex-shrink: 0;
+    }
+
+    .tweet-text {
+      font-size: 15px;
+      line-height: 1.65;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .tweet-del {
+      background: none;
+      border: none;
+      color: var(--sub);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-top: 6px;
+      transition: color .15s, background .15s;
+      display: inline-block;
+    }
+
+    .tweet-del:hover { color: var(--red); background: rgba(244,33,46,0.1); }
+
+    /* empty */
+    .empty {
+      text-align: center;
+      padding: 64px 24px;
+      color: var(--sub);
+      font-size: 17px;
+    }
+
+    /* loader */
+    #loader {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #loader.on { display: flex; }
+
+    .spin {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(255,255,255,0.18);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* toast */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(72px);
+      background: var(--blue);
+      color: #fff;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform .25s ease;
+      z-index: 600;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader"><div class="spin"></div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ============ AUTH VIEW ============ -->
+<div id="auth-view">
+  <div class="auth-logo">𝕏</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="tab-btn active" id="tab-in"  onclick="setTab('login')">ログイン</button>
+      <button class="tab-btn"        id="tab-up"  onclick="setTab('signup')">新規登録</button>
+    </div>
+    <div class="field">
+      <label>メールアドレス</label>
+      <input type="email" id="inp-email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label>パスワード</label>
+      <input type="password" id="inp-pass" placeholder="6文字以上" autocomplete="current-password">
+    </div>
+    <button class="btn-submit" id="auth-btn" onclick="doAuth()">ログイン</button>
+    <div id="auth-err"></div>
+  </div>
+</div>
+
+<!-- ============ APP VIEW ============ -->
+<div id="app-view">
+  <header>
+    <span class="logo">𝕏</span>
+    <div class="header-right">
+      <span class="user-tag" id="uname"></span>
+      <button class="btn-logout" onclick="doLogout()">ログアウト</button>
+    </div>
+  </header>
+
+  <div class="compose">
+    <div class="avatar" id="my-avatar">?</div>
+    <div class="compose-body">
+      <textarea id="txt" placeholder="いまどうしてる？" maxlength="280" oninput="onInput()"></textarea>
+      <div class="compose-footer">
+        <span class="char-rem" id="char-rem">280</span>
+        <button class="btn-post" id="post-btn" disabled onclick="doPost()">ポストする</button>
+      </div>
+    </div>
+  </div>
+  <div class="hint">Ctrl + Enter でもポストできます</div>
+
+  <div id="timeline"></div>
+</div>
+
+<script>
+  // ====================================================
+  // Supabase 初期化
+  // ※ anon key はRLS（Row Level Security）で保護されているため
+  //   フロントエンドに置いて安全です。
+  // ※ service_role_key（管理者キー）は絶対にここに書かないこと。
+  // ====================================================
+  const SUPABASE_URL = 'https://tmoyiaknsifyrxtfoyzh.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtb3lpYWtuc2lmeXJ4dGZveXpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyOTA4NTIsImV4cCI6MjA5Mjg2Njg1Mn0.TNUvJvWlNxE7ycuUZ83S-gc6xGE2ri3TPoiQuc4Bhkc';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let me  = null;
+  let tab = 'login';
+
+  // ====================================================
+  // UI ヘルパー
+  // ====================================================
+  const $ = id => document.getElementById(id);
+
+  function loader(on) { $('loader').classList.toggle('on', on); }
+
+  let _tTimer;
+  function toast(msg, color = '#1d9bf0') {
+    const el = $('toast');
+    el.textContent  = msg;
+    el.style.background = color;
+    el.classList.add('show');
+    clearTimeout(_tTimer);
+    _tTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function showView(v) {
+    $('auth-view').style.display = v === 'auth' ? 'flex' : 'none';
+    $('app-view').style.display  = v === 'app'  ? 'block' : 'none';
+  }
+
+  function initial(email) {
+    return email ? email[0].toUpperCase() : '?';
+  }
+
+  // ====================================================
+  // タブ切り替え
+  // ====================================================
+  function setTab(t) {
+    tab = t;
+    $('tab-in').classList.toggle('active', t === 'login');
+    $('tab-up').classList.toggle('active', t === 'signup');
+    $('auth-btn').textContent = t === 'login' ? 'ログイン' : '登録する';
+    const err = $('auth-err');
+    err.style.display = 'none';
+    err.style.color   = 'var(--red)';
+  }
+
+  // ====================================================
+  // 認証
+  // ====================================================
+  async function doAuth() {
+    const email = $('inp-email').value.trim();
+    const pass  = $('inp-pass').value;
+    const err   = $('auth-err');
+    err.style.color   = 'var(--red)';
+    err.style.display = 'none';
+
+    if (!email || !pass) {
+      err.textContent   = 'メールとパスワードを入力してください';
+      err.style.display = 'block';
+      return;
+    }
+    if (pass.length < 6) {
+      err.textContent   = 'パスワードは6文字以上にしてください';
+      err.style.display = 'block';
+      return;
+    }
+
+    $('auth-btn').disabled = true;
+    loader(true);
+
+    let res;
+    if (tab === 'login') {
+      res = await sb.auth.signInWithPassword({ email, password: pass });
+    } else {
+      res = await sb.auth.signUp({ email, password: pass });
+    }
+
+    loader(false);
+    $('auth-btn').disabled = false;
+
+    if (res.error) {
+      const m = res.error.message || '';
+      err.textContent =
+        (m.includes('Invalid login') || m.includes('invalid_credentials'))
+          ? 'メールまたはパスワードが違います' :
+        (m.includes('already registered') || m.includes('already been registered'))
+          ? 'すでに登録済みです。ログインしてください' :
+        (m.includes('Email not confirmed'))
+          ? 'メールを確認してからログインしてください' :
+        m;
+      err.style.display = 'block';
+      return;
+    }
+
+    // 新規登録 かつ メール確認不要設定ならそのままログイン
+    if (tab === 'signup' && !res.data.session) {
+      err.style.color   = '#1d9bf0';
+      err.textContent   = '確認メールを送りました。メール内のリンクをクリックしてからログインしてください。';
+      err.style.display = 'block';
+    }
+  }
+
+  async function doLogout() {
+    await sb.auth.signOut();
+    toast('ログアウトしました');
+  }
+
+  // ====================================================
+  // 認証状態の監視（ページ遷移・リロード対応）
+  // ====================================================
+  sb.auth.onAuthStateChange(async (event, session) => {
+    loader(false);
+    if (session?.user) {
+      me = session.user;
+      $('uname').textContent     = me.email;
+      $('my-avatar').textContent = initial(me.email);
+      showView('app');
+      loadTimeline();
+    } else {
+      me = null;
+      showView('auth');
+      $('timeline').innerHTML = '';
+    }
+  });
+
+  // ====================================================
+  // 投稿フォーム
+  // ====================================================
+  function onInput() {
+    const len = $('txt').value.length;
+    const rem = 280 - len;
+    $('char-rem').textContent = rem;
+    $('char-rem').classList.toggle('warn', rem < 20);
+    $('post-btn').disabled = len === 0;
+  }
+
+  async function doPost() {
+    const content = $('txt').value.trim();
+    if (!content || !me) return;
+
+    $('post-btn').disabled = true;
+
+    const { error } = await sb.from('tweets').insert({
+      user_id: me.id,
+      email:   me.email,
+      content
+    });
+
+    if (error) {
+      toast('投稿に失敗しました', '#f4212e');
+      console.error(error);
+    } else {
+      $('txt').value = '';
+      $('char-rem').textContent = '280';
+      $('char-rem').classList.remove('warn');
+      await loadTimeline();
+    }
+    $('post-btn').disabled = $('txt').value.length === 0;
+  }
+
+  // ====================================================
+  // タイムライン
+  // ====================================================
+  async function loadTimeline() {
+    const { data, error } = await sb
+      .from('tweets')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    const tl = $('timeline');
+
+    if (error) {
+      tl.innerHTML = `<div class="empty">取得に失敗しました<br><small style="font-size:13px;">${esc(error.message)}</small></div>`;
+      return;
+    }
+
+    if (!data?.length) {
+      tl.innerHTML = '<div class="empty">まだ投稿がありません。<br>最初の一言をどうぞ！</div>';
+      return;
+    }
+
+    tl.innerHTML = data.map(t => {
+      const isOwn = t.user_id === me?.id;
+      const init  = initial(t.email);
+      const uname = t.email ? t.email.split('@')[0] : '匿名';
+      const when  = relTime(t.created_at);
+      const body  = esc(t.content);
+
+      return `
+        <div class="tweet">
+          <div class="avatar">${init}</div>
+          <div class="tweet-body">
+            <div class="tweet-head">
+              <span class="tweet-user" title="${esc(t.email || '')}">${esc(uname)}</span>
+              <span class="tweet-time">${when}</span>
+            </div>
+            <div class="tweet-text">${body}</div>
+            ${isOwn ? `<button class="tweet-del" onclick="doDelete('${t.id}')">🗑 削除</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function doDelete(id) {
+    if (!confirm('この投稿を削除しますか？')) return;
+    const { error } = await sb.from('tweets').delete().eq('id', id);
+    if (error) { toast('削除に失敗しました', '#f4212e'); return; }
+    toast('削除しました');
+    loadTimeline();
+  }
+
+  // ====================================================
+  // ユーティリティ
+  // ====================================================
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function relTime(iso) {
+    const ms = Date.now() - new Date(iso).getTime();
+    if (ms < 60_000)    return 'たった今';
+    if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}分前`;
+    if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}時間前`;
+    const d = new Date(iso);
+    return `${d.getMonth() + 1}/${d.getDate()}`;
+  }
+
+  // ====================================================
+  // キーボードショートカット
+  // ====================================================
+  $('txt').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') doPost();
+  });
+  $('inp-email').addEventListener('keydown', e => { if (e.key === 'Enter') $('inp-pass').focus(); });
+  $('inp-pass').addEventListener('keydown',  e => { if (e.key === 'Enter') doAuth(); });
+
+  // ====================================================
+  // 起動時セッション確認
+  // ====================================================
+  (async () => {
+    loader(true);
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { loader(false); showView('auth'); }
+    // セッションあり → onAuthStateChange が発火して表示切り替え
+  })();
+</script>
+</body>
+</html>
